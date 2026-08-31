@@ -1,0 +1,1091 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ClosingPilot｜個別面談の「なぜ売れたか」が見えるAI分析システム</title>
+<meta name="description" content="面談前の診断・面談の動画・成約結果を一人のお客様でつなぎ、売れた理由と売れなかった理由を具体的な言葉で見えるようにするAI分析システム。実面談178件・約1,400万文字の分析から生まれました。">
+<meta name="robots" content="noindex, nofollow"><!-- 限定公開中。本公開時にこの行を削除 -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@600;700;800&family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,500&family=Noto+Sans+JP:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#f5f3ed;           /* アイボリー */
+  --bg2:#edeae1;          /* 濃いめアイボリー */
+  --panel:#fcfbf7;        /* 白 */
+  --ink:#1e1d19;          /* チャコール */
+  --text:#1e1d19;
+  --muted:#6e6a5e;
+  --green:#1d3a2f;        /* ディープグリーン（プライマリ） */
+  --green-2:#254a3c;
+  --green-soft:#e9efe9;
+  --win:#2c6b4f;          /* Win */
+  --gold:#a68a4e;         /* 真鍮 */
+  --gold-light:#cbb98a;
+  --terra:#96402f;        /* Loss・警告 */
+  --terra-soft:#f2e5df;
+  --hairline:rgba(30,29,25,.16);
+  --hairline-strong:rgba(30,29,25,.32);
+  --serif-jp:'Shippori Mincho','Noto Serif JP',serif;
+  --serif-en:'Playfair Display','Shippori Mincho',serif;
+  --sans:'Noto Sans JP',system-ui,sans-serif;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{
+  background:var(--bg);
+  color:var(--text);
+  font-family:var(--sans);
+  font-size:16px;
+  line-height:2;
+  overflow-x:hidden;
+  -webkit-font-smoothing:antialiased;
+}
+img{max-width:100%}
+a{color:inherit;text-decoration:none}
+::selection{background:rgba(166,138,78,.25)}
+
+/* ===== 共通 ===== */
+.wrap{max-width:1080px;margin:0 auto;padding:0 28px}
+section{position:relative;padding:120px 0}
+.kicker{
+  display:inline-flex;align-items:center;gap:14px;
+  font-weight:600;letter-spacing:.32em;
+  font-size:11.5px;text-transform:uppercase;color:var(--gold);
+  margin-bottom:26px;
+}
+.kicker::before{content:'';width:40px;height:1px;background:var(--gold)}
+.h2{
+  font-family:var(--serif-jp);
+  font-size:clamp(28px,4.2vw,46px);
+  font-weight:700;line-height:1.65;letter-spacing:.04em;
+  margin-bottom:26px;
+}
+.gr{color:var(--green)}
+.hot{color:var(--terra)}
+.lead{color:var(--muted);font-size:clamp(14.5px,1.5vw,16.5px);max-width:720px;line-height:2.2}
+.lead b{color:var(--ink);font-weight:600}
+.center{text-align:center}
+.center .lead{margin:0 auto}
+.center .kicker{justify-content:center}
+
+/* リビール */
+.reveal{opacity:0;transform:translateY(26px);transition:opacity 1s cubic-bezier(.2,.6,.2,1),transform 1s cubic-bezier(.2,.6,.2,1)}
+.reveal.on{opacity:1;transform:none}
+.d1{transition-delay:.1s}.d2{transition-delay:.2s}.d3{transition-delay:.3s}.d4{transition-delay:.4s}.d5{transition-delay:.5s}
+
+/* CTAボタン */
+.btn{
+  position:relative;display:inline-flex;align-items:center;justify-content:center;gap:14px;
+  padding:21px 52px;border-radius:2px;
+  font-weight:700;font-size:15.5px;letter-spacing:.14em;color:#f5f3ed;
+  background:var(--green);border:1px solid var(--green);
+  transition:background .3s,transform .3s,box-shadow .3s;
+  white-space:nowrap;
+}
+.btn::after{content:'→';font-family:var(--serif-en);font-weight:500;transition:transform .3s}
+.btn:hover{background:var(--green-2);transform:translateY(-2px);box-shadow:0 14px 34px rgba(29,58,47,.22)}
+.btn:hover::after{transform:translateX(5px)}
+.btn.big{padding:24px 64px;font-size:16.5px}
+.btn-note{margin-top:18px;font-size:12.5px;color:var(--muted);letter-spacing:.06em}
+.btn-ghost{
+  display:inline-flex;align-items:center;gap:10px;padding:21px 40px;border-radius:2px;
+  border:1px solid var(--hairline-strong);color:var(--ink);font-weight:600;font-size:14px;
+  letter-spacing:.1em;background:transparent;
+  transition:.3s;white-space:nowrap;
+}
+.btn-ghost:hover{border-color:var(--gold);color:var(--gold)}
+
+/* ===== ナビ ===== */
+nav{
+  position:fixed;top:0;left:0;right:0;z-index:100;
+  background:rgba(245,243,237,.92);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
+  border-bottom:1px solid var(--hairline);
+}
+.nav-in{max-width:1080px;margin:0 auto;padding:16px 28px;display:flex;align-items:center;justify-content:space-between}
+.logo{font-family:var(--serif-en);font-weight:600;font-size:20px;letter-spacing:.06em;display:flex;align-items:center;gap:11px;color:var(--ink)}
+.logo i{width:7px;height:7px;background:var(--gold);display:inline-block;transform:rotate(45deg)}
+.logo .accent{color:var(--green)}
+.nav-cta{
+  padding:11px 28px;border-radius:2px;font-weight:700;font-size:13px;letter-spacing:.12em;color:#f5f3ed;
+  background:var(--green);transition:.3s;
+}
+.nav-cta:hover{background:var(--green-2)}
+
+/* ===== ヒーロー ===== */
+.hero{
+  min-height:100svh;display:flex;flex-direction:column;justify-content:center;
+  padding:170px 0 100px;overflow:hidden;
+}
+.hero-bg{position:absolute;inset:0;z-index:-1;overflow:hidden;pointer-events:none}
+.hero-bg .arc{
+  position:absolute;border-radius:50%;border:1px solid var(--gold-light);opacity:.5;
+}
+.hero-bg .arc1{width:680px;height:680px;top:-300px;right:-220px}
+.hero-bg .arc2{width:520px;height:520px;top:-220px;right:-140px;opacity:.35}
+.hero-bg .arc3{width:840px;height:840px;top:-380px;right:-300px;opacity:.22}
+.hero-bg .vline{
+  position:absolute;top:0;bottom:0;width:1px;background:var(--hairline);opacity:.5;
+}
+.hero-bg .vline:nth-child(4){left:50%}
+.hero-bg .vline:nth-child(5){left:75%;opacity:.3}
+
+.hero-badge{
+  display:inline-flex;align-items:center;gap:12px;
+  border:1px solid var(--hairline-strong);
+  padding:10px 24px;font-size:12px;font-weight:600;letter-spacing:.14em;color:var(--muted);
+  background:transparent;margin-bottom:44px;
+}
+.hero-badge b{color:var(--green);font-weight:700}
+.hero-badge .dot{width:5px;height:5px;background:var(--gold);transform:rotate(45deg)}
+
+.hero h1{
+  font-family:var(--serif-jp);
+  font-size:clamp(33px,5.4vw,64px);
+  font-weight:700;line-height:1.55;letter-spacing:.03em;
+  margin-bottom:36px;
+}
+.hero h1 .gr{color:var(--green);border-bottom:1px solid var(--gold);padding-bottom:.04em}
+.hero .lead{margin-bottom:36px}
+.hero-three{
+  display:flex;gap:14px;align-items:center;flex-wrap:wrap;margin-bottom:52px;
+}
+.hero-three .t{
+  font-family:var(--serif-jp);font-size:14.5px;font-weight:700;letter-spacing:.08em;color:var(--ink);
+  border:1px solid var(--hairline-strong);padding:10px 22px;background:var(--panel);
+}
+.hero-three .x{font-family:var(--serif-en);color:var(--gold);font-size:15px;font-style:italic}
+.hero-cta{display:flex;align-items:center;gap:24px;flex-wrap:wrap;margin-bottom:86px}
+
+.hero-stats{
+  display:grid;grid-template-columns:repeat(4,1fr);
+  border-top:1px solid var(--hairline-strong);border-bottom:1px solid var(--hairline-strong);
+  max-width:920px;
+}
+.hstat{padding:30px 18px;text-align:center}
+.hstat + .hstat{border-left:1px solid var(--hairline)}
+.hstat .num{
+  font-family:var(--serif-en);font-weight:600;font-size:clamp(28px,3.6vw,44px);line-height:1.1;
+  color:var(--green);
+}
+.hstat .num small{font-size:.5em;font-weight:600;font-family:var(--serif-jp)}
+.hstat .lbl{font-size:11.5px;color:var(--muted);letter-spacing:.2em;margin-top:10px;font-weight:600}
+
+/* ===== ティッカー ===== */
+.ticker{
+  background:var(--green);padding:15px 0;overflow:hidden;position:relative;
+}
+.ticker-track{display:flex;gap:72px;width:max-content;animation:ticker 46s linear infinite}
+.ticker span{display:inline-flex;align-items:center;gap:16px;font-weight:500;font-size:13px;letter-spacing:.12em;color:rgba(242,239,230,.82);white-space:nowrap}
+.ticker span::before{content:'◆';font-size:7px;color:var(--gold-light)}
+.ticker b{color:#dcc999;font-weight:600}
+@keyframes ticker{to{transform:translateX(-50%)}}
+
+/* ===== 未来 ===== */
+.future{background:var(--panel)}
+.cards3{display:grid;grid-template-columns:repeat(3,1fr);gap:0;margin-top:70px;border-top:1px solid var(--hairline)}
+.fcard{
+  padding:46px 34px 10px;position:relative;
+  transition:background .35s;
+}
+.fcard + .fcard{border-left:1px solid var(--hairline)}
+.fcard:hover{background:var(--bg)}
+.fcard .no{
+  font-family:var(--serif-en);font-weight:500;font-size:15px;letter-spacing:.28em;
+  color:var(--gold);display:block;margin-bottom:22px;
+}
+.fcard h3{font-family:var(--serif-jp);font-size:19.5px;font-weight:700;line-height:1.8;margin-bottom:16px;letter-spacing:.03em}
+.fcard p{font-size:14px;color:var(--muted);line-height:2.1}
+
+/* ===== 問題 ===== */
+.problem{background:var(--bg2)}
+.pain-list{display:grid;grid-template-columns:1fr 1fr;gap:0;margin-top:64px;border-top:1px solid var(--hairline);border-left:1px solid var(--hairline)}
+.pain{
+  display:flex;gap:22px;align-items:flex-start;
+  padding:36px 34px;border-right:1px solid var(--hairline);border-bottom:1px solid var(--hairline);
+  background:transparent;
+}
+.pain .x{
+  flex:none;font-family:var(--serif-en);font-weight:500;font-size:15px;color:var(--terra);
+  letter-spacing:.1em;padding-top:4px;
+}
+.pain h3{font-family:var(--serif-jp);font-size:16.5px;font-weight:700;margin-bottom:8px;letter-spacing:.02em}
+.pain p{font-size:13.5px;color:var(--muted);line-height:2}
+.shock{display:grid;grid-template-columns:1fr 1fr;gap:28px;margin-top:56px}
+.shock-card{
+  text-align:center;padding:56px 36px;
+}
+.shock-card.a{background:var(--green);color:#f2efe6}
+.shock-card.b{background:var(--panel);border:1px solid var(--hairline)}
+.shock-card .big{
+  font-family:var(--serif-en);font-weight:600;font-size:clamp(46px,5.6vw,72px);line-height:1;
+}
+.shock-card.a .big{color:#f2efe6}
+.shock-card.b .big{color:var(--terra)}
+.shock-card .big small{font-size:.4em;font-family:var(--serif-jp)}
+.shock-card h3{font-family:var(--serif-jp);font-size:16.5px;font-weight:700;margin:20px 0 10px;letter-spacing:.03em}
+.shock-card.a h3{color:#f2efe6}
+.shock-card.a p{font-size:13px;color:rgba(242,239,230,.72);line-height:2}
+.shock-card.b p{font-size:13px;color:var(--muted);line-height:2}
+.shock-card .rule{width:36px;height:1px;margin:18px auto 0}
+.shock-card.a .rule{background:var(--gold-light)}
+.shock-card.b .rule{background:var(--gold)}
+
+/* ===== 原因 ===== */
+.cause{background:var(--panel)}
+.three-line{
+  font-family:var(--serif-jp);
+  font-size:clamp(23px,3.3vw,37px);font-weight:700;line-height:1.9;text-align:center;
+  margin:66px auto 20px;max-width:920px;letter-spacing:.04em;
+}
+.vs{display:grid;grid-template-columns:1fr auto 1fr;gap:30px;align-items:stretch;margin-top:60px}
+.vs-card{padding:42px 38px;background:var(--bg);border:1px solid var(--hairline);border-top:2px solid var(--win)}
+.vs-card.loss{border-top-color:var(--terra)}
+.vs-tag{
+  display:inline-block;font-weight:700;font-size:12px;letter-spacing:.3em;
+  margin-bottom:24px;color:var(--win);
+}
+.loss .vs-tag{color:var(--terra)}
+.vs-card h3{font-family:var(--serif-jp);font-size:19px;font-weight:700;margin-bottom:22px;line-height:1.7;letter-spacing:.02em}
+.vs-card ul{list-style:none;display:grid;gap:14px}
+.vs-card li{
+  font-size:14px;color:#4c483d;padding-left:28px;position:relative;line-height:1.95;
+}
+.vs-card li b{color:var(--ink);font-weight:600}
+.win li::before{content:'✓';position:absolute;left:0;color:var(--win);font-weight:700}
+.loss li::before{content:'✕';position:absolute;left:0;color:var(--terra);font-weight:700}
+.vs-mid{
+  display:grid;place-items:center;font-family:var(--serif-en);font-style:italic;font-weight:500;
+  font-size:21px;color:var(--gold);
+}
+.cause-punch{
+  margin-top:80px;text-align:center;padding:72px 48px;
+  background:var(--green);color:#f2efe6;position:relative;overflow:hidden;
+}
+.cause-punch .arc{
+  position:absolute;border-radius:50%;border:1px solid rgba(203,185,138,.35);
+}
+.cause-punch .arc1{width:420px;height:420px;top:-210px;right:-150px}
+.cause-punch .arc2{width:300px;height:300px;bottom:-160px;left:-110px;opacity:.6}
+.cause-punch p.s{font-size:13.5px;color:rgba(242,239,230,.62);margin-bottom:18px;position:relative;z-index:1;letter-spacing:.18em}
+.cause-punch h3{
+  font-family:var(--serif-jp);
+  font-size:clamp(22px,3.1vw,34px);font-weight:700;line-height:1.9;position:relative;z-index:1;letter-spacing:.04em;
+}
+.cause-punch h3 .gr{color:#dcc999;border-bottom:1px solid rgba(203,185,138,.5);padding-bottom:.06em}
+.cause-punch .lead{color:rgba(242,239,230,.78);position:relative;z-index:1}
+.cause-punch .lead b{color:#f2efe6;font-weight:600}
+
+/* ===== 解決 ===== */
+.solution{background:var(--bg)}
+.sol-name{
+  text-align:center;font-family:var(--serif-en);font-weight:600;
+  font-size:clamp(42px,7vw,84px);line-height:1.15;letter-spacing:.04em;margin:44px 0 14px;
+  color:var(--ink);
+}
+.sol-rule{width:64px;height:1px;background:var(--gold);margin:0 auto 22px}
+.sol-sub{text-align:center;font-family:var(--serif-jp);font-size:clamp(15px,1.8vw,19px);font-weight:700;color:var(--green);margin-bottom:12px;letter-spacing:.12em}
+.pillars{display:grid;grid-template-columns:repeat(3,1fr);gap:32px;margin-top:72px}
+.pillar{
+  position:relative;padding:38px 32px 34px;
+  background:var(--panel);border:1px solid var(--hairline);border-top:2px solid var(--green);
+}
+.pillar .n{
+  font-family:var(--serif-en);font-weight:500;font-size:30px;line-height:1;
+  color:var(--gold);display:block;margin-bottom:20px;
+}
+.pillar h3{font-family:var(--serif-jp);font-size:21px;font-weight:700;margin-bottom:6px;letter-spacing:.04em}
+.pillar .via{font-size:11.5px;font-weight:700;letter-spacing:.2em;color:var(--gold);margin-bottom:16px}
+.pillar p{font-size:13.5px;color:var(--muted);line-height:2.05}
+.pillar p b{color:var(--ink);font-weight:600}
+
+/* ===== デモ ===== */
+.demo{background:var(--panel)}
+.demo-window{
+  margin-top:64px;overflow:hidden;
+  border:1px solid var(--hairline-strong);border-radius:4px;
+  background:#fffefb;
+  box-shadow:0 30px 70px rgba(30,29,25,.10);
+}
+.demo-bar{
+  display:flex;align-items:center;gap:7px;padding:14px 22px;
+  background:var(--bg);border-bottom:1px solid var(--hairline);
+}
+.demo-bar i{width:9px;height:9px;border-radius:50%;background:#d5d0c3}
+.demo-bar span{margin-left:14px;font-size:12px;color:var(--muted);letter-spacing:.08em;font-weight:600}
+.demo-body{padding:40px clamp(20px,4vw,48px);display:grid;gap:20px}
+.demo-brief{
+  margin-bottom:6px;padding:22px 26px;
+  background:var(--green-soft);border:1px solid var(--hairline);border-left:2px solid var(--win);
+}
+.demo-brief .brief-label{display:inline-block;font-size:11.5px;font-weight:700;letter-spacing:.22em;color:var(--win);margin-bottom:12px}
+.brief-grid{display:grid;gap:7px}
+.brief-grid div{font-size:13.5px;color:var(--ink);line-height:1.9}
+.brief-grid em{font-style:normal;display:inline-block;min-width:6em;color:var(--muted);font-size:12px;letter-spacing:.08em;font-weight:600}
+.demo-brief .brief-note{margin-top:12px;font-size:11.5px;color:var(--muted)}
+.chat{display:flex;gap:16px;align-items:flex-start}
+.chat .who{
+  flex:none;width:42px;height:42px;border-radius:50%;display:grid;place-items:center;
+  font-size:11.5px;font-weight:700;letter-spacing:.06em;
+}
+.chat.cust .who{background:var(--bg2);color:var(--muted)}
+.chat.you .who{background:var(--green);color:#f2efe6}
+.chat .bubble{
+  background:var(--bg);border:1px solid var(--hairline);border-radius:2px;
+  padding:16px 22px;font-size:14px;max-width:640px;color:var(--ink);line-height:2;
+}
+.tag-row{display:flex;gap:10px;flex-wrap:wrap;margin:2px 0 2px 58px}
+.dtag{
+  font-size:11.5px;font-weight:600;letter-spacing:.08em;padding:6px 15px;
+  border:1px solid;border-radius:2px;background:transparent;
+}
+.dtag.type{border-color:var(--hairline-strong);color:var(--muted)}
+.dtag.bad{border-color:rgba(150,64,47,.4);color:var(--terra);background:var(--terra-soft)}
+.dtag.score{border-color:rgba(166,138,78,.45);color:var(--gold);background:rgba(166,138,78,.08)}
+.dtag.good{border-color:rgba(44,107,79,.4);color:var(--win);background:var(--green-soft)}
+.ai-fix{
+  margin-left:58px;padding:26px 30px;position:relative;
+  background:var(--bg);border:1px solid var(--hairline);border-left:2px solid var(--gold);
+}
+.ai-fix .ai-label{
+  display:inline-flex;align-items:center;gap:10px;font-size:11.5px;font-weight:700;letter-spacing:.22em;
+  color:var(--gold);margin-bottom:12px;
+}
+.ai-fix p{font-size:14px;color:var(--ink);line-height:2.1}
+.ai-fix p b{color:var(--green);font-weight:600;border-bottom:1px solid var(--gold-light)}
+.demo-note{margin-top:28px;text-align:center;font-size:12.5px;color:var(--muted);letter-spacing:.04em}
+
+/* ===== ナレッジ ===== */
+.knowledge{background:var(--bg2)}
+.knowledge .grid-types{display:grid;grid-template-columns:repeat(7,1fr);gap:14px;margin-top:60px}
+.tchip{
+  text-align:center;padding:24px 8px;
+  background:var(--panel);border:1px solid var(--hairline);
+  font-size:13.5px;font-weight:700;transition:border-color .3s;letter-spacing:.04em;
+}
+.tchip:hover{border-color:var(--gold)}
+.tchip .en{display:block;font-family:var(--serif-en);font-size:11px;letter-spacing:.18em;color:var(--gold);margin-top:8px;font-weight:500}
+.gb{display:grid;grid-template-columns:1fr 1fr;gap:28px;margin-top:28px}
+.gb-col{padding:40px 38px;border:1px solid var(--hairline);background:var(--panel)}
+.gb-col.g{border-top:2px solid var(--win)}
+.gb-col.b{border-top:2px solid var(--terra)}
+.gb-col h3{font-family:var(--serif-jp);font-size:17px;font-weight:700;margin-bottom:8px;display:flex;align-items:baseline;gap:14px;flex-wrap:wrap;letter-spacing:.02em}
+.gb-col h3 .pill{font-family:var(--serif-jp);font-size:12.5px;letter-spacing:.14em;font-weight:700}
+.g h3 .pill{color:var(--win)}
+.b h3 .pill{color:var(--terra)}
+.gb-col .sub{font-size:12.5px;color:var(--muted);margin-bottom:22px;letter-spacing:.03em}
+.gb-col ul{list-style:none;display:grid;gap:13px}
+.gb-col li{font-size:13.5px;padding-left:26px;position:relative;color:#4c483d;line-height:1.95}
+.g li::before{content:'＋';position:absolute;left:0;color:var(--win);font-weight:700}
+.b li::before{content:'−';position:absolute;left:0;color:var(--terra);font-weight:700}
+.gb-col li b{color:var(--ink);font-weight:600}
+
+/* ===== エビデンス ===== */
+.evidence{background:var(--panel)}
+.ev-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:0;margin-top:64px;border-top:1px solid var(--hairline)}
+.ev-card{
+  padding:44px 34px 8px;
+}
+.ev-card + .ev-card{border-left:1px solid var(--hairline)}
+.ev-card .v{
+  font-family:var(--serif-en);font-weight:600;font-size:40px;line-height:1.1;color:var(--green);
+  margin-bottom:14px;
+}
+.ev-card .v small{font-size:.45em;font-family:var(--serif-jp);font-weight:600}
+.ev-card h3{font-family:var(--serif-jp);font-size:15.5px;font-weight:700;margin-bottom:10px;letter-spacing:.02em}
+.ev-card p{font-size:12.5px;color:var(--muted);line-height:2}
+.ev-origin{
+  margin-top:56px;padding:38px 42px;
+  background:var(--bg);border:1px solid var(--hairline);border-left:2px solid var(--gold);
+  display:flex;gap:26px;align-items:flex-start;
+}
+.ev-origin .ic{flex:none;font-size:13px;line-height:2.2;color:var(--gold)}
+.ev-origin h3{font-family:var(--serif-jp);font-size:17px;font-weight:700;margin-bottom:10px;letter-spacing:.02em}
+.ev-origin p{font-size:13.5px;color:#4c483d;line-height:2.1}
+
+/* ===== 差別化 ===== */
+.why{background:var(--bg)}
+.why-list{margin-top:64px;border-top:1px solid var(--hairline)}
+.why-item{
+  display:grid;grid-template-columns:auto 1fr;gap:36px;align-items:baseline;
+  padding:38px 10px;border-bottom:1px solid var(--hairline);
+  transition:background .3s;
+}
+.why-item:hover{background:var(--panel)}
+.why-item .n{
+  font-family:var(--serif-en);font-weight:500;font-size:26px;line-height:1;
+  color:var(--gold);width:56px;text-align:center;
+}
+.why-item h3{font-family:var(--serif-jp);font-size:18px;font-weight:700;margin-bottom:8px;letter-spacing:.02em}
+.why-item p{font-size:13.5px;color:var(--muted);line-height:2.05;max-width:820px}
+.why-item p b{color:var(--ink);font-weight:600}
+
+/* ===== セキュリティ ===== */
+.security{background:var(--panel)}
+.sec-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:28px;margin-top:60px}
+.sec-item{
+  display:flex;gap:24px;align-items:flex-start;padding:34px 34px;
+  background:var(--bg);border:1px solid var(--hairline);
+}
+.sec-item .ic{
+  flex:none;font-family:var(--serif-en);font-weight:500;font-size:17px;color:var(--gold);
+  padding-top:3px;letter-spacing:.08em;
+}
+.sec-item h3{font-family:var(--serif-jp);font-size:15.5px;font-weight:700;margin-bottom:6px;letter-spacing:.02em}
+.sec-item p{font-size:13px;color:var(--muted);line-height:2}
+
+/* ===== フロー ===== */
+.flow{background:var(--bg2)}
+.flow-steps{display:grid;grid-template-columns:repeat(3,1fr);gap:28px;margin-top:64px}
+.flow-step{
+  position:relative;text-align:left;padding:40px 36px;
+  background:var(--panel);border:1px solid var(--hairline);
+}
+.flow-step .badge{
+  display:inline-block;font-family:var(--serif-en);font-weight:500;font-size:13px;letter-spacing:.26em;
+  color:var(--gold);margin-bottom:18px;
+}
+.flow-step h3{font-family:var(--serif-jp);font-size:18px;font-weight:700;margin-bottom:12px;letter-spacing:.02em}
+.flow-step p{font-size:13px;color:var(--muted);line-height:2.05}
+.flow-step .rule{width:30px;height:1px;background:var(--gold);margin-bottom:20px}
+
+/* ===== FAQ ===== */
+.faq{background:var(--panel)}
+.faq-list{margin-top:60px;border-top:1px solid var(--hairline)}
+details{
+  border-bottom:1px solid var(--hairline);background:transparent;
+  transition:background .3s;
+}
+details[open]{background:var(--bg)}
+summary{
+  cursor:pointer;list-style:none;display:flex;align-items:baseline;gap:20px;
+  padding:28px 14px;font-weight:600;font-size:15px;letter-spacing:.02em;
+}
+summary::-webkit-details-marker{display:none}
+summary .q{flex:none;font-family:var(--serif-en);font-weight:500;color:var(--gold);font-size:14px;letter-spacing:.12em}
+summary .tgl{margin-left:auto;flex:none;color:var(--gold);font-weight:400;font-size:18px;transition:transform .3s;font-family:var(--serif-en)}
+details[open] .tgl{transform:rotate(45deg)}
+.faq-a{padding:0 14px 30px 62px;font-size:14px;color:#4c483d;line-height:2.15}
+
+/* ===== 最終CTA ===== */
+.final{
+  padding:150px 0 140px;text-align:center;position:relative;overflow:hidden;
+  background:var(--green);color:#f2efe6;
+}
+.final .arc{
+  position:absolute;border-radius:50%;border:1px solid rgba(203,185,138,.3);
+}
+.final .arc1{width:560px;height:560px;top:-280px;left:-190px}
+.final .arc2{width:720px;height:720px;bottom:-400px;right:-260px;opacity:.7}
+.final .kicker{color:var(--gold-light)}
+.final .kicker::before{background:var(--gold-light)}
+.final h2{
+  font-family:var(--serif-jp);
+  font-size:clamp(30px,4.8vw,54px);font-weight:700;line-height:1.7;margin-bottom:30px;position:relative;z-index:1;
+  letter-spacing:.04em;
+}
+.final h2 .gr{color:#dcc999}
+.final .lead{margin:0 auto 60px;position:relative;z-index:1;color:rgba(242,239,230,.78)}
+.final-box{
+  position:relative;z-index:1;max-width:680px;margin:0 auto;padding:56px 44px;
+  background:transparent;border:1px solid rgba(242,239,230,.28);
+}
+.final-box .items{display:flex;justify-content:center;gap:14px 34px;flex-wrap:wrap;margin-bottom:42px}
+.final-box .it{display:flex;align-items:center;gap:10px;font-size:13px;font-weight:600;color:rgba(242,239,230,.9);letter-spacing:.06em}
+.final-box .it::before{content:'✓';color:var(--gold-light);font-weight:700}
+.final-box .btn{
+  background:#f2efe6;color:var(--green);border-color:#f2efe6;
+}
+.final-box .btn:hover{background:#fff;box-shadow:0 14px 34px rgba(0,0,0,.25)}
+.final-box .btn-note{color:rgba(242,239,230,.62)}
+
+/* ===== フッター ===== */
+footer{padding:56px 0 64px;background:#181c17;color:rgba(242,239,230,.8)}
+.foot-in{max-width:1080px;margin:0 auto;padding:0 28px;display:flex;flex-direction:column;gap:26px}
+footer .logo{color:#f2efe6}
+.foot-note{font-size:11.5px;color:rgba(242,239,230,.45);line-height:2.1}
+.foot-bottom{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:14px;font-size:12.5px;color:rgba(242,239,230,.6);letter-spacing:.06em}
+
+/* ===== レスポンシブ ===== */
+@media(max-width:960px){
+  section{padding:88px 0}
+  .cards3{grid-template-columns:1fr;border-top:none}
+  .fcard{border-top:1px solid var(--hairline);padding:40px 6px 14px}
+  .fcard + .fcard{border-left:none}
+  .pillars{grid-template-columns:1fr;gap:24px}
+  .knowledge .grid-types{grid-template-columns:repeat(4,1fr)}
+  .ev-grid{grid-template-columns:1fr;border-top:none}
+  .ev-card{border-top:1px solid var(--hairline);padding:36px 6px 10px}
+  .ev-card + .ev-card{border-left:none}
+  .flow-steps{grid-template-columns:1fr}
+}
+@media(max-width:720px){
+  body{font-size:15px}
+  .hero{padding-top:140px}
+  .hero-stats{grid-template-columns:1fr 1fr}
+  .hstat{border-top:1px solid var(--hairline)}
+  .hstat:nth-child(1),.hstat:nth-child(2){border-top:none}
+  .hstat:nth-child(3){border-left:none}
+  .pain-list{grid-template-columns:1fr}
+  .shock,.gb,.sec-grid{grid-template-columns:1fr}
+  .vs{grid-template-columns:1fr}
+  .vs-mid{padding:2px 0}
+  .knowledge .grid-types{grid-template-columns:repeat(2,1fr)}
+  .why-item{grid-template-columns:1fr;gap:10px}
+  .why-item .n{text-align:left;width:auto}
+  .ev-origin{flex-direction:column;gap:10px}
+  .hero-cta .btn-ghost{display:none}
+  .faq-a{padding-left:14px}
+  .final-box{padding:44px 24px}
+  .final-box .items{gap:12px 24px}
+  .btn.big{padding:21px 30px;font-size:15px;max-width:100%}
+}
+@media(prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation:none!important;transition:none!important}
+  .reveal{opacity:1;transform:none}
+}
+</style>
+</head>
+<body>
+
+<!-- ===== ナビ ===== -->
+<nav>
+  <div class="nav-in">
+    <a class="logo" href="#top"><i></i><span>Closing<span class="accent">Pilot</span></span></a>
+    <a class="nav-cta" href="#cta">個別面談を申し込む</a>
+  </div>
+</nav>
+
+<!-- ===== ヒーロー ===== -->
+<header class="hero" id="top">
+  <div class="hero-bg">
+    <div class="arc arc1"></div>
+    <div class="arc arc2"></div>
+    <div class="arc arc3"></div>
+    <div class="vline"></div>
+    <div class="vline"></div>
+  </div>
+  <div class="wrap">
+    <div class="hero-badge reveal"><span class="dot"></span>実面談<b>178件・約1,400万文字</b>の分析から生まれた、個別面談の成約分析AI</div>
+    <h1 class="reveal d1">なぜ売れて、なぜ売れないのか。<br>個別面談の中身が、初めて<span class="gr">見える</span>。</h1>
+    <p class="lead reveal d2">高額商品の個別面談は、これまで担当者の感覚とセンスの世界でした。<br>
+    <b>ClosingPilot</b>は、<b>面談前の診断・面談の動画・成約の結果</b>を「一人のお客様」でつなぎ、<br>売れた理由と売れなかった理由を、具体的な言葉で見えるようにするAI分析システムです。</p>
+    <div class="hero-three reveal d2">
+      <span class="t">会う前の診断</span><span class="x">×</span>
+      <span class="t">面談の動画</span><span class="x">×</span>
+      <span class="t">成約の結果</span>
+    </div>
+    <div class="hero-cta reveal d3">
+      <a class="btn" href="#cta">個別面談を申し込む</a>
+      <a class="btn-ghost" href="#future">3分でわかる ClosingPilot</a>
+    </div>
+    <div class="hero-stats reveal d4">
+      <div class="hstat"><div class="num" data-count="178">0</div><div class="lbl">分析した実面談</div></div>
+      <div class="hstat"><div class="num"><span data-count="1400">0</span><small>万</small></div><div class="lbl">解析した文字数</div></div>
+      <div class="hstat"><div class="num" data-count="7">0</div><div class="lbl">お客様の迷い・実測パターン</div></div>
+      <div class="hstat"><div class="num" data-count="18">0</div><div class="lbl">勝ち筋・危険サインの実測</div></div>
+    </div>
+  </div>
+</header>
+
+<!-- ===== ティッカー ===== -->
+<div class="ticker" aria-hidden="true">
+  <div class="ticker-track">
+    <span>売れなかった面談の約<b>70%</b>で「お金が厳しい」の一言が出ていた</span>
+    <span>「後日返事します」からの成約は<b>ほぼゼロ</b>（実測）</span>
+    <span>成約する面談は<b>80〜100分</b>で決着</span>
+    <span><b>180分超</b>の面談は危険信号</span>
+    <span>勝敗を分けるのは、迷いの一言の直後の<b>最初の3文</b></span>
+    <span>精神論が<b>2分</b>続いたら失注のサイン</span>
+    <span>「またいつでも」で終わった面談は<b>戻ってこない</b></span>
+    <span>売れなかった面談の約<b>70%</b>で「お金が厳しい」の一言が出ていた</span>
+    <span>「後日返事します」からの成約は<b>ほぼゼロ</b>（実測）</span>
+    <span>成約する面談は<b>80〜100分</b>で決着</span>
+    <span><b>180分超</b>の面談は危険信号</span>
+    <span>勝敗を分けるのは、迷いの一言の直後の<b>最初の3文</b></span>
+    <span>精神論が<b>2分</b>続いたら失注のサイン</span>
+    <span>「またいつでも」で終わった面談は<b>戻ってこない</b></span>
+  </div>
+</div>
+
+<!-- ===== 未来 ===== -->
+<section class="future" id="future">
+  <div class="wrap">
+    <div class="center">
+      <div class="kicker reveal">Future</div>
+      <h2 class="h2 reveal d1">「見える」ようになった<span class="gr">チームの日常</span>を、<br>想像してみてください。</h2>
+      <p class="lead reveal d2">気合いでも、根性でも、カリスマの真似でもなく。<br>会う前から、面談のあとまで——1件1件の面談が「売れる理由」としてチームに積み上がっていきます。</p>
+    </div>
+    <div class="cards3">
+      <div class="fcard reveal"><span class="no">01</span>
+        <h3>会う前に、相手の<br>「人柄と引っかかりどころ」がわかる</h3>
+        <p>お客様が面談前に診断アプリに答えると、性格のタイプから、想定される反応・関心のあるテーマ・面談で確認すべき質問が「事前ブリーフ」として担当者に届きます。初対面でも、初見ではなくなります。</p>
+      </div>
+      <div class="fcard reveal d1"><span class="no">02</span>
+        <h3>面談のあとに、売れた理由と<br>売れなかった理由が言葉でわかる</h3>
+        <p>動画を上げれば、お客様が迷った場面と自分の返し方が1つずつ5段階で評価され、「あの場面ではこう言えた」という改善スクリプトが具体的な文章で返ってきます。感想戦が、感想で終わらなくなります。</p>
+      </div>
+      <div class="fcard reveal d2"><span class="no">03</span>
+        <h3>「売れる理由」が、辞めない<br>資産として会社に残る</h3>
+        <p>効いた返し方は成約結果と突き合わせて、承認制でチームの台本集に昇格。新人も初日からエースの勝ちパターンを使えます。トークは人に付き人は辞めますが、このナレッジは組織に残り続けます。</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===== 問題 ===== -->
+<section class="problem">
+  <div class="wrap">
+    <div class="center">
+      <div class="kicker reveal">Problem</div>
+      <h2 class="h2 reveal d1">面談は密室。<br>成約率は、<span class="hot">エースの勘</span>に依存したまま。</h2>
+      <p class="lead reveal d2">広告やLINEを改善して面談数を増やしても、面談そのものの質が低ければ、穴の空いたバケツに水を注ぐのと同じです。心当たりはありませんか。</p>
+    </div>
+    <div class="pain-list">
+      <div class="pain reveal"><span class="x">01</span><div>
+        <h3>売れる人と売れない人の差が、説明できない</h3>
+        <p>「あの人はうまい」で終わっている。何がどう違うのか、本人も、マネージャーも、言語化できていない。</p>
+      </div></div>
+      <div class="pain reveal d1"><span class="x">02</span><div>
+        <h3>「考えます」と言われて、そのまま音信不通</h3>
+        <p>丁寧に対応したはずなのに返事は来ない。何がまずかったのか、振り返る材料すらない。</p>
+      </div></div>
+      <div class="pain reveal d2"><span class="x">03</span><div>
+        <h3>どんな人と話すのか、面談に入るまでわからない</h3>
+        <p>事前情報は申込みフォームの数行だけ。相手の人柄も、何に引っかかりそうかも、話しながら手探りしている。</p>
+      </div></div>
+      <div class="pain reveal d3"><span class="x">04</span><div>
+        <h3>録画は撮っている。でも、誰も見返さない</h3>
+        <p>90分×何十本の録画を見返す時間はない。フィードバックは記憶頼みの「なんとなく」になる。</p>
+      </div></div>
+    </div>
+    <div class="shock">
+      <div class="shock-card a reveal">
+        <div class="big">約70<small>%</small></div>
+        <h3>売れなかった面談の約70%で「お金が厳しい」が出ていた</h3>
+        <p>成約を分けているのは商品説明のうまさではなく、お客様が迷いを口にした「そのあと」の対応。（実面談178件の分析実測）</p>
+        <div class="rule"></div>
+      </div>
+      <div class="shock-card b reveal d1">
+        <div class="big">ほぼ0<small>件</small></div>
+        <h3>「後日フォロー」の約束からの成約は、ほぼゼロ</h3>
+        <p>「また改めてお返事します」——その次回約束は、断るためのクッションに使われている。（同・分析実測）</p>
+        <div class="rule"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===== 原因 ===== -->
+<section class="cause">
+  <div class="wrap">
+    <div class="center">
+      <div class="kicker reveal">Cause</div>
+      <h2 class="h2 reveal d1">原因は、才能でも<br>トークのうまさでもありません。</h2>
+      <p class="lead reveal d2">私たちはコーチング事業の実面談178件——成約58件・失注120件、約1,400万文字——を成約/失注で徹底比較しました。浮かび上がった差は、たった一つでした。</p>
+    </div>
+    <p class="three-line reveal">「お金が厳しい」「考えたい」——迷いの一言が出た直後の<br><span class="gr">「最初の3文」</span>で、勝敗はほぼ決まっていた。</p>
+    <div class="vs">
+      <div class="vs-card win reveal">
+        <span class="vs-tag">WIN ─ 成約した面談の返し方</span>
+        <h3>すぐに「具体的な選択肢」を出す</h3>
+        <ul>
+          <li>「まず1万円だけ、お席の確保として」——<b>少額から始める提案</b></li>
+          <li>「12回払いなら月々◯円です」——<b>総額を月々の金額に言い換える</b></li>
+          <li>「カードと振込を半分ずつでも」——<b>支払い方の組み合わせを示す</b></li>
+          <li>期限を決め、語り続けず、<b>相手に決済の一歩を踏ませる</b></li>
+        </ul>
+      </div>
+      <div class="vs-mid reveal d1">vs</div>
+      <div class="vs-card loss reveal d2">
+        <span class="vs-tag">LOSS ─ 失注した面談の返し方</span>
+        <h3>精神論・沈黙・判断の丸投げ</h3>
+        <ul>
+          <li>「決めるのは、あなた次第なので…」——<b>丸投げで迷いを固定させる</b></li>
+          <li>2分を超える<b>たとえ話と人生論</b>で、決断の熱を冷ます</li>
+          <li>「このままでいいんですか？」——<b>罪悪感で押して警戒される</b></li>
+          <li>「またいつでもご連絡ください」——<b>期限なしで自然消滅</b></li>
+        </ul>
+      </div>
+    </div>
+    <div class="cause-punch reveal">
+      <div class="arc arc1"></div>
+      <div class="arc arc2"></div>
+      <p class="s">そして、もっと深刻な事実。</p>
+      <h3>この「3文の差」は、録画の中に埋まったまま<br><span class="gr">記録されず・比較されず・再現されない。</span></h3>
+      <p class="lead" style="margin:22px auto 0;text-align:center">90分の面談の中で勝敗を分けた数十秒を、人力で特定し続けるのは不可能です。<br>しかも「どんなお客様か」「面談で何が起きたか」「結果どうなったか」は、<br>別々の場所に散らばったまま、決してつながらない。<br><b>悪いのはメンバーではなく、誰と・何が起きて・どうなったかが一本の線で見えない構造です。</b></p>
+    </div>
+  </div>
+</section>
+
+<!-- ===== 解決 ===== -->
+<section class="solution" id="solution">
+  <div class="wrap">
+    <div class="center">
+      <div class="kicker reveal">Solution</div>
+      <h2 class="h2 reveal d1">散らばっていた3つを、<br><span class="gr">「一人のお客様」でつなぐ</span>。</h2>
+      <div class="sol-name reveal d2">ClosingPilot</div>
+      <div class="sol-rule reveal d2"></div>
+      <p class="sol-sub reveal d2">診断 × 面談動画 × 成約結果 ─ 個別面談を見える化するAI分析システム</p>
+      <p class="lead reveal d3">1,400万文字の手動分析で実証した比較手法を、そのままAIパイプラインとして再現。<br>ClosingPilotが届けるのは、3つの「わかる」です。</p>
+    </div>
+    <div class="pillars">
+      <div class="pillar reveal"><span class="n">01</span>
+        <h3>会う前に、わかる。</h3>
+        <p class="via">診断アプリ</p>
+        <p>お客様が面談前に診断に答えると、性格特性にもとづく6タイプから<b>想定される反応・関心テーマ・確認すべき質問</b>が「事前ブリーフ」として届きます。診断なしのお客様も、そのまま登録して使えます。</p>
+      </div>
+      <div class="pillar reveal d1"><span class="n">02</span>
+        <h3>面談の中身が、わかる。</h3>
+        <p class="via">面談動画のAI分析</p>
+        <p>面談の動画・音声をそのままアップロード。<b>話者を判別した文字起こしまで自動</b>で進み、お客様が迷った場面・あなたの返し方・5段階の評価・<b>商品の実数が入った「こう言えた」スクリプト</b>が届きます。</p>
+      </div>
+      <div class="pillar reveal d2"><span class="n">03</span>
+        <h3>勝ちパターンが、わかる。</h3>
+        <p class="via">成約結果との突き合わせ</p>
+        <p>成約/失注の結果を1タップで記録すると、分析と突き合わせて蓄積。<b>どんなお客様に・どの場面で・どう返すと決まるのか</b>——効いた返し方は承認制でチームの台本集に昇格し、全員の武器になります。</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===== デモ ===== -->
+<section class="demo">
+  <div class="wrap">
+    <div class="center">
+      <div class="kicker reveal">Analysis</div>
+      <h2 class="h2 reveal d1">お客様一人ひとりが、<span class="gr">こう見えるようになる。</span></h2>
+    </div>
+    <div class="demo-window reveal d2">
+      <div class="demo-bar"><i></i><i></i><i></i><span>ClosingPilot ─ 顧客カルテ（顧客: K様 ／ 商品: 6ヶ月コーチング ／ 面談 62:14）</span></div>
+      <div class="demo-body">
+        <div class="demo-brief">
+          <span class="brief-label">面談前ブリーフ ─ 診断アプリ連携</span>
+          <div class="brief-grid">
+            <div><em>タイプ</em>慎重・分析型（性格特性6タイプ診断）</div>
+            <div><em>想定反応</em>即決を避け、根拠と比較材料を求める傾向</div>
+            <div><em>確認質問</em>「過去に似たサービスを検討して、見送った経験はありますか？」</div>
+          </div>
+          <p class="brief-note">※ 診断結果は仮説として表示されます。決めつけず、面談での確認に使う設計です。</p>
+        </div>
+        <div class="chat cust">
+          <span class="who">顧客</span>
+          <div class="bubble">やりたい気持ちはあるんですけど、正直、今すぐその金額はちょっと厳しくて…。</div>
+        </div>
+        <div class="tag-row">
+          <span class="dtag type">迷いの内容: お金</span>
+          <span class="dtag type">位置: 62:14 ／ 価格提示の3分後</span>
+        </div>
+        <div class="chat you">
+          <span class="who">あなた</span>
+          <div class="bubble">そうですよね…。まあ、最終的に決めるのは◯◯さん次第なので、無理にとは言わないです。</div>
+        </div>
+        <div class="tag-row">
+          <span class="dtag bad">危険サイン: 判断の丸投げ</span>
+          <span class="dtag bad">最初の3文: 具体的な選択肢なし</span>
+          <span class="dtag score">評価 2/5</span>
+        </div>
+        <div class="ai-fix">
+          <span class="ai-label">CLOSINGPILOT の改善スクリプト（商品情報の実数入り）</span>
+          <p>「迷われるのは、それだけ真剣にやりたい気持ちがある証拠です。実は多くの方が同じところで悩まれていて、方法はあります。たとえば<b>まず10,000円だけお席の確保</b>として押さえて、残りは<b>12回払いで月々◯円</b>にする方も多いです。引っかかっているのは総額のほうですか、それとも月々の負担のほうですか？」</p>
+        </div>
+        <div class="tag-row" style="margin-top:2px">
+          <span class="dtag good">勝ち筋: 少額から始める提案</span>
+          <span class="dtag good">勝ち筋: 月々の金額への言い換え</span>
+        </div>
+      </div>
+    </div>
+    <p class="demo-note reveal">※ 画面はイメージです。分析は面談全体のまとめ・時間配分の評価・危険サインの警告（面談が長すぎる・期限が決まっていない 等）・新しい勝ちパターンの検出まで含みます。</p>
+  </div>
+</section>
+
+<!-- ===== ナレッジ ===== -->
+<section class="knowledge">
+  <div class="wrap">
+    <div class="center">
+      <div class="kicker reveal">Knowledge</div>
+      <h2 class="h2 reveal d1">実測で作った<span class="gr">「迷いの地図」</span>を、<br>初日から全員に。</h2>
+      <p class="lead reveal d2">導入したその日から、178面談の成約/失注比較で実証された「お客様の迷い7パターン」と18の実測パターンが、あなたのチームの台本集としてセットされます。</p>
+    </div>
+    <div class="grid-types">
+      <div class="tchip reveal">お金がない<span class="en">01</span></div>
+      <div class="tchip reveal d1">考えたい<span class="en">02</span></div>
+      <div class="tchip reveal d2">時間がない<span class="en">03</span></div>
+      <div class="tchip reveal d3">家族に相談<span class="en">04</span></div>
+      <div class="tchip reveal d4">効果が不安<span class="en">05</span></div>
+      <div class="tchip reveal d5">他社と比較<span class="en">06</span></div>
+      <div class="tchip reveal d5">今じゃない<span class="en">07</span></div>
+    </div>
+    <div class="gb">
+      <div class="gb-col g reveal">
+        <h3><span class="pill">勝ち筋 ×5</span>成約した人が実際に使っていた返し方</h3>
+        <p class="sub">お客様の迷いを、前に進む力に変えていた実測テクニック</p>
+        <ul>
+          <li><b>少額から始める提案</b> — 「まず少額でお席だけ確保」で判断を小さくする</li>
+          <li><b>月々の金額への言い換え</b> — 総額を「月々◯円」に翻訳して考えやすくする</li>
+          <li><b>支払い方の組み合わせ</b> — カード＋振込の併用で「方法がない」を崩す</li>
+          <li><b>カード上限の解決策</b> — 限度額を「手続きすれば解決する問題」に変える</li>
+          <li><b>買った後の不安の先回りケア</b> — 契約後に湧く不安を、先に言葉にして支える</li>
+        </ul>
+      </div>
+      <div class="gb-col b reveal d1">
+        <h3><span class="pill">危険サイン ×6</span>失注した面談に共通していた対応</h3>
+        <p class="sub">ClosingPilotが自動で見つけて警告する、失注のサイン</p>
+        <ul>
+          <li><b>判断の丸投げ</b> — 「あなた次第です」が迷いを「やめる」に固定する</li>
+          <li><b>罪悪感で押す</b> — 「このままでいいんですか？」は警戒心を生む</li>
+          <li><b>精神論2分超</b> — 長いたとえ話が決断の熱を冷ます</li>
+          <li><b>「またいつでも」で終える</b> — 期限のない面談は自然消滅する</li>
+          <li><b>値上げをちらつかせる</b> — 不確かな脅しは値付けの信頼を壊す</li>
+          <li><b>断られた後の長い雑談</b> — 「無料の相談相手」になってしまう</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===== エビデンス ===== -->
+<section class="evidence">
+  <div class="wrap">
+    <div class="center">
+      <div class="kicker reveal">Evidence</div>
+      <h2 class="h2 reveal d1">一度、<span class="gr">人力でやり切った</span>分析だから、<br>再現できる。</h2>
+      <p class="lead reveal d2">ClosingPilotの分析ロジックは、AIに「それっぽく」語らせたものではありません。実在するコーチング事業の全面談を人力＋AIで分析し、レポートとして納品した実プロジェクトの手法を、そのままシステム化したものです。</p>
+    </div>
+    <div class="ev-grid">
+      <div class="ev-card reveal"><div class="v">178<small>件</small></div><h3>実面談の全量分析</h3><p>成約58件・失注120件。「売れた理由」と「売れなかった理由」の両面から比較。</p></div>
+      <div class="ev-card reveal d1"><div class="v">1,400<small>万字</small></div><h3>解析した文字起こし</h3><p>文庫本およそ100冊分の実会話データから、勝敗を分けた瞬間を抽出。</p></div>
+      <div class="ev-card reveal d2"><div class="v">80–100<small>分</small></div><h3>成約する面談の決着時間</h3><p>成約は80〜100分で決まり、180分を超えた面談の多くは精神論と脱線で失注していた。</p></div>
+    </div>
+    <div class="ev-origin reveal">
+      <span class="ic">◆</span>
+      <div>
+        <h3>この分析が導いた「最初の3文ルール」が、ClosingPilotの心臓部です</h3>
+        <p>お客様が迷いを口にした直後、最初の返しが「具体的な選択肢」か「精神論・沈黙・丸投げ」か——。迷いが出たすべての場面に対してこの判定を最初に行う設計は、実データの成約/失注比較から生まれました。だからClosingPilotの指摘は、抽象的な「頑張りましょう」ではなく、「その瞬間、何と言うべきだったか」に踏み込めます。指摘には必ず実際の発言の引用が付き、根拠を確認できます。</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===== 差別化 ===== -->
+<section class="why">
+  <div class="wrap">
+    <div class="center">
+      <div class="kicker reveal">Difference</div>
+      <h2 class="h2 reveal d1">議事録AIでも、顧客管理ツールでもない。<br><span class="gr">「成約が決まる瞬間」</span>を深掘る一点特化。</h2>
+    </div>
+    <div class="why-list">
+      <div class="why-item reveal"><span class="n">01</span><div>
+        <h3>要約ツールではなく、成約の「分岐点」を解剖する</h3>
+        <p>汎用の議事録AIは「何を話したか」をまとめます。ClosingPilotは<b>「どこで成約が遠のいたか」「何と言えば良かったか」</b>だけを深掘りします。</p>
+      </div></div>
+      <div class="why-item reveal d1"><span class="n">02</span><div>
+        <h3>面談単体ではなく、「お客様」を一本の線で見る</h3>
+        <p>面談前の診断、面談の動画、成約の結果が<b>一人のお客様に紐づいて残る</b>。面談の巧拙だけでなく、「どんなお客様に・何が効くか」という一段深い問いに答えられます。</p>
+      </div></div>
+      <div class="why-item reveal d2"><span class="n">03</span><div>
+        <h3>動画を上げるだけ。文字起こしまで全自動</h3>
+        <p>ZoomのAPI連携も顧客管理ツールの導入も不要。面談の動画・音声をアップすれば<b>話者を判別した文字起こしまで自動</b>で進みます。PCブラウザがあれば今日から始められます。</p>
+      </div></div>
+      <div class="why-item reveal d3"><span class="n">04</span><div>
+        <h3>スクリプトに、あなたの商品の「実数」が入る</h3>
+        <p>価格・分割回数・特典の期限などを登録すれば、改善スクリプトは<b>「まず1万円で席の確保」「12回で月々◯円」</b>と実数で出力。そのまま口に出せる粒度です。</p>
+      </div></div>
+      <div class="why-item reveal d4"><span class="n">05</span><div>
+        <h3>使うほど「あなたの会社だけ」のナレッジが育つ</h3>
+        <p>初期の台本集は出発点にすぎません。あなたのチームの「効いた返し方」が承認制で蓄積され、<b>他社には流れない専用資産</b>として育ちます。契約企業間のデータ共有は構造上存在しません。</p>
+      </div></div>
+      <div class="why-item reveal d5"><span class="n">06</span><div>
+        <h3>個人の「勘」を、組織の「仕組み」に変える</h3>
+        <p>メンバー別の成約率・よく出る迷いのパターン・得意と苦手をダッシュボードで可視化。<b>誰が・どんな場面に・どれだけ強いか</b>が数字で見え、育成の打ち手が具体化します。</p>
+      </div></div>
+    </div>
+  </div>
+</section>
+
+<!-- ===== セキュリティ ===== -->
+<section class="security">
+  <div class="wrap">
+    <div class="center">
+      <div class="kicker reveal">Security</div>
+      <h2 class="h2 reveal d1">お客様との会話を扱うから、<br><span class="gr">設計の初日から</span>守りを固めています。</h2>
+    </div>
+    <div class="sec-grid">
+      <div class="sec-item reveal"><span class="ic">01</span><div>
+        <h3>録画は、文字起こしが終わり次第すぐ削除</h3>
+        <p>アップロードされた動画・音声は文字起こしにだけ使い、完了後に自動削除します。システムに残り続けるのはテキストと分析結果のみです。</p>
+      </div></div>
+      <div class="sec-item reveal d1"><span class="ic">02</span><div>
+        <h3>他社とは、データベースレベルで完全分離</h3>
+        <p>すべてのデータで行レベルの分離を強制。他社のデータがあなたの分析に混ざることも、その逆も構造的に起こりません。</p>
+      </div></div>
+      <div class="sec-item reveal d2"><span class="ic">03</span><div>
+        <h3>メンバー同士も、互いの面談は見えない</h3>
+        <p>メンバーが見られるのは自分の面談だけ。チーム全体を見られるのは管理者のみ。社内の心理的安全性にも配慮した権限設計です。</p>
+      </div></div>
+      <div class="sec-item reveal d3"><span class="ic">04</span><div>
+        <h3>解約後は90日で全データを削除</h3>
+        <p>顧客情報・文字起こし・分析結果は契約中のみ保持し、解約後90日で削除が既定。APIキーは暗号化して保存し、ログにも出しません。</p>
+      </div></div>
+    </div>
+  </div>
+</section>
+
+<!-- ===== フロー ===== -->
+<section class="flow">
+  <div class="wrap">
+    <div class="center">
+      <div class="kicker reveal">Process</div>
+      <h2 class="h2 reveal d1">まずは<span class="gr">個別面談</span>から。<br>あなたのチームでの使い方を、一緒に設計します。</h2>
+    </div>
+    <div class="flow-steps">
+      <div class="flow-step reveal">
+        <span class="badge">STEP 01</span>
+        <div class="rule"></div>
+        <h3>個別面談（オンライン）</h3>
+        <p>現在の面談の流れ・チーム構成・商品をヒアリングし、ClosingPilotで何がどこまで見えるようになるかを、実際の分析イメージでご説明します。</p>
+      </div>
+      <div class="flow-step reveal d1">
+        <span class="badge">STEP 02</span>
+        <div class="rule"></div>
+        <h3>オンボーディング</h3>
+        <p>アカウント発行、商品情報の登録、メンバー招待、診断・顧客登録・動画アップの手順まで伴走。初期の台本集はその場でチームに配布されます。</p>
+      </div>
+      <div class="flow-step reveal d2">
+        <span class="badge">STEP 03</span>
+        <div class="rule"></div>
+        <h3>運用開始</h3>
+        <p>あとは面談の動画を上げるだけ。「見える→改善する→貯まる」のループが回りはじめ、面談のたびにチームのナレッジが育っていきます。</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===== FAQ ===== -->
+<section class="faq">
+  <div class="wrap">
+    <div class="center">
+      <div class="kicker reveal">FAQ</div>
+      <h2 class="h2 reveal d1">その疑問にも、<span class="gr">先回りで</span>お答えします。</h2>
+    </div>
+    <div class="faq-list">
+      <details class="reveal">
+        <summary><span class="q">Q.01</span>どんな業種で使えますか？<span class="tgl">＋</span></summary>
+        <div class="faq-a">高単価の商品・サービスを個別面談（Zoom等）で成約するビジネス全般でお使いいただけます。コーチング、オンラインスクール・講座、コンサルティング、カウンセリング、営業チームなど。面談の終盤で「考えます」「お金が厳しい」が出て、そこで勝負が決まるビジネスであれば、業種を問わず機能します。</div>
+      </details>
+      <details class="reveal d1">
+        <summary><span class="q">Q.02</span>1人でも使えますか？チーム専用ですか？<span class="tgl">＋</span></summary>
+        <div class="faq-a">おひとりから使えます。1人の場合は「自分の面談を毎回プロの目で振り返る」壁打ち相手として、チームの場合はそれに加えて「勝ちパターンの共有・メンバー別の得意不得意の可視化」が効いてきます。</div>
+      </details>
+      <details class="reveal d2">
+        <summary><span class="q">Q.03</span>診断アプリを使っていなくても、導入できますか？<span class="tgl">＋</span></summary>
+        <div class="faq-a">導入できます。中核である面談動画の分析・改善スクリプト・ナレッジ蓄積は、診断なしでフルに機能します。お客様は診断の有無にかかわらず登録でき、診断アプリは「面談前ブリーフ」を可能にする追加レイヤーとして、導入後に組み合わせられます。診断の始め方も個別面談でご案内します。</div>
+      </details>
+      <details class="reveal d3">
+        <summary><span class="q">Q.04</span>お客様との会話データを、他社やAIの学習に使われませんか？<span class="tgl">＋</span></summary>
+        <div class="faq-a">使われません。契約企業間のデータのやり取りは構造上存在せず、あなたの面談データ・蓄積ナレッジがそのまま他社の改善に使われることはありません。録画ファイルは文字起こしが完了し次第自動削除し、解約後は90日で全データを削除します。</div>
+      </details>
+      <details class="reveal d4">
+        <summary><span class="q">Q.05</span>導入に必要なものは？ ITが得意でなくても大丈夫？<span class="tgl">＋</span></summary>
+        <div class="faq-a">必要なのは「面談の録画（または文字起こし）」と「PCのブラウザ（Chrome推奨）」だけです。動画を上げれば話者を判別した文字起こしまで自動で進むため、事前の文字起こし作業も不要です。システム連携やインストールはなく、オンボーディングで録画の扱いまで一緒に整えますので、ツールに不慣れなチームでも運用できます。</div>
+      </details>
+      <details class="reveal d5">
+        <summary><span class="q">Q.06</span>料金はいくらですか？<span class="tgl">＋</span></summary>
+        <div class="faq-a">チームの人数・月間の面談ボリュームによって最適な形が変わるため、個別面談にてご案内しています。面談では概算の運用コスト（分析にかかるAI利用料の目安を含む）まで具体的にご説明しますので、その場で判断材料が揃います。</div>
+      </details>
+      <details class="reveal d5">
+        <summary><span class="q">Q.07</span>分析の精度は信頼できますか？<span class="tgl">＋</span></summary>
+        <div class="faq-a">分析ロジックは、実在事業の178面談・約1,400万文字を人力で分析しレポート納品した実プロジェクトが原型です。迷いの場面の特定・評価は「実際の発言の引用」を必ず伴う設計で、根拠の発言に当たって確認できます。また診断結果は「仮説」として提示し断定しない設計で、分析は運用しながらチューニングを続けます。</div>
+      </details>
+    </div>
+  </div>
+</section>
+
+<!-- ===== 最終CTA ===== -->
+<section class="final" id="cta">
+  <div class="arc arc1"></div>
+  <div class="arc arc2"></div>
+  <div class="wrap">
+    <div class="kicker reveal">Get Started</div>
+    <h2 class="reveal d1">見えないまま続けるか。<br><span class="gr">見えるようにして、強くなるか。</span></h2>
+    <p class="lead reveal d2">今日も、あなたのチームのどこかで「考えます」と言われ、勝敗を分ける3文が発せられています。<br>それを見える資産に変えるか、闇に埋もれさせ続けるか。まずは30分、お話ししませんか。</p>
+    <div class="final-box reveal d3">
+      <div class="items">
+        <span class="it">オンライン個別面談</span>
+        <span class="it">約30分</span>
+        <span class="it">分析イメージを実演</span>
+        <span class="it">概算コストもその場で提示</span>
+      </div>
+      <a class="btn big" href="#" data-cta>個別面談を申し込む</a>
+      <p class="btn-note">私たちは「成約が決まる瞬間」の専門家です。だからこそ、合わないと判断した方に無理な売り込みは一切しません。</p>
+    </div>
+  </div>
+</section>
+
+<!-- ===== フッター ===== -->
+<footer>
+  <div class="foot-in">
+    <a class="logo" href="#top"><i></i><span>Closing<span class="accent" style="color:#dcc999">Pilot</span></span></a>
+    <p class="foot-note">
+      ※ 本ページに記載の数値（分析面談数・文字数・出現率・時間傾向等）は、当社が2026年に実施した実面談データ（コーチング事業・178件）の分析プロジェクトにおける実測値です。統計的な一般傾向を示すものであり、すべての事業・面談に当てはまることや、導入による成約率の向上を保証するものではありません。<br>
+      ※ 掲載の画面はイメージです。実際の画面・機能は改善のため変更されることがあります。
+    </p>
+    <div class="foot-bottom">
+      <span>© 2026 ClosingPilot</span>
+      <span>個別面談・成約分析システム</span>
+    </div>
+  </div>
+</footer>
+
+<noscript><style>.reveal{opacity:1;transform:none}</style></noscript>
+<script>
+// ===== 設定（差し替えは、ここ1箇所） =====
+const CTA_URL = '#cta';              // 個別面談の申込みURL（フォーム/カレンダー確定後にここを変更）
+
+// CTAリンクの適用
+document.querySelectorAll('[data-cta]').forEach(a => { a.href = CTA_URL; });
+
+// IntersectionObserverが動かない環境（古い/制限されたブラウザ）でも
+// コンテンツが opacity:0 のまま残らないよう、未発火時は全表示へフォールバックする
+let ioAlive = false;
+
+// ===== スクロールリビール =====
+const io = new IntersectionObserver(entries => {
+  ioAlive = true;
+  entries.forEach(e => { if (e.isIntersecting) { e.target.classList.add('on'); io.unobserve(e.target); } });
+}, { threshold: 0.12, rootMargin: '0px 0px -40px 0px' });
+document.querySelectorAll('.reveal').forEach(el => io.observe(el));
+
+// ===== 数字カウントアップ =====
+const setFinal = el => { el.textContent = parseInt(el.dataset.count, 10).toLocaleString(); };
+const cio = new IntersectionObserver(entries => {
+  ioAlive = true;
+  entries.forEach(e => {
+    if (!e.isIntersecting) return;
+    const el = e.target, target = parseInt(el.dataset.count, 10);
+    const dur = 1400, t0 = performance.now();
+    let advanced = false;
+    const tick = now => {
+      advanced = true;
+      const p = Math.min((now - t0) / dur, 1);
+      const eased = 1 - Math.pow(1 - p, 3);
+      el.textContent = Math.round(target * eased).toLocaleString();
+      if (p < 1) requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
+    setTimeout(() => { if (!advanced) setFinal(el); }, 500); // rAF停止環境では即・最終値
+    cio.unobserve(el);
+  });
+}, { threshold: 0.5 });
+document.querySelectorAll('[data-count]').forEach(el => cio.observe(el));
+
+setTimeout(() => {
+  if (!ioAlive) {
+    document.querySelectorAll('.reveal').forEach(el => el.classList.add('on'));
+    document.querySelectorAll('[data-count]').forEach(setFinal);
+  }
+}, 2000);
+</script>
+</body>
+</html>
